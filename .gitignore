@@ -1,0 +1,44 @@
+# Niveshaksh — local Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment & secrets — never commit real values
+.env
+.env.*
+!.env.example
+
+# Research dataset (78.5 MB of primary documents and raw market data).
+# Local-only input. Treated as read-only by every script.
+# Small derived CSVs are copied into backend/data/ when the backend is built.
+Niveshaksh_dataset_2026-11-27/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+
+# Local logs and runtime artefacts
+logs/
+*.log
+tmp/
