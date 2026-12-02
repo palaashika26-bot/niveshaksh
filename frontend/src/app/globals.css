@@ -1,0 +1,181 @@
+@import "tailwindcss";
+
+/*
+ * Niveshaksh design tokens
+ * -----------------------
+ * Light mode uses navy as the brand hue. Green, red and amber are reserved for
+ * evidence states (positive, negative, uncertain) and are never decorative.
+ * Dark mode uses a neutral black/white palette; semantic state colors remain.
+ * Backgrounds stay quiet and shadows minimal.
+ *
+ * Two intentional themes are provided:
+ *   - Light ("Day")   : default, near-white canvas with navy ink.
+ *   - Dark  ("Night") : neutral black/charcoal canvas with white/grey ink.
+ * The active theme is selected with `data-theme="light|dark"` on <html>.
+ *
+ * `@theme` (not `@theme inline`) emits CSS custom properties on `:root` so the
+ * dark overrides below can re-assign them for every generated utility.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+}
+
+@theme {
+  --color-canvas: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+
+  --color-foreground: #0b1f33;
+  --color-muted: #5b6b7f;
+  --color-subtle: #617184;
+  --color-border: #dde4ec;
+  --color-border-strong: #c8d2de;
+
+  --color-brand-50: #f2f6fb;
+  --color-brand-100: #e3ecf6;
+  --color-brand-200: #c6d8ea;
+  --color-brand-300: #9bbad7;
+  --color-brand-400: #6793be;
+  --color-brand-500: #3f73a3;
+  --color-brand-600: #2b5b88;
+  --color-brand-700: #234a6f;
+  --color-brand-800: #1b3a58;
+  --color-brand-900: #142c44;
+  --color-brand-950: #0a1c2e;
+
+  --color-success-50: #ecfdf3;
+  --color-success-100: #d1fae5;
+  --color-success-200: #a7f3d0;
+  --color-success-600: #15803d;
+  --color-success-700: #166534;
+  --color-success-800: #14532d;
+
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-200: #fecaca;
+  --color-danger-600: #b91c1c;
+  --color-danger-700: #991b1b;
+  --color-danger-800: #7f1d1d;
+
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-200: #fde68a;
+  --color-warning-600: #b45309;
+  --color-warning-700: #92400e;
+  --color-warning-800: #78350f;
+
+  --color-info-50: #eff6ff;
+  --color-info-100: #dbeafe;
+  --color-info-200: #bfdbfe;
+  --color-info-600: #1d4ed8;
+  --color-info-700: #1e40af;
+
+  --shadow-card: 0 1px 2px 0 rgb(10 28 46 / 0.04),
+    0 1px 3px 0 rgb(10 28 46 / 0.05);
+  --shadow-elevated: 0 10px 30px -12px rgb(10 28 46 / 0.25);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    @apply bg-canvas font-sans text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background-color: var(--color-brand-200);
+    color: var(--color-brand-950);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/*
+ * Dark theme token overrides.
+ * Neutral monochrome palette: black/charcoal surfaces, white/grey ink, subtle
+ * grey borders. Semantic success/warning/danger/info are preserved for status
+ * communication. Placed after `@theme` so it wins.
+ */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #000000;
+  --color-surface: #111111;
+  --color-surface-muted: #1a1a1a;
+
+  --color-foreground: #ffffff;
+  --color-muted: #b3b3b3;
+  --color-subtle: #8a8a8a;
+  --color-border: #2a2a2a;
+  --color-border-strong: #3d3d3d;
+
+  /* Neutral "brand" accents for readable interactive elements on dark surfaces. */
+  --color-brand-50: #1a1a1a;
+  --color-brand-100: #242424;
+  --color-brand-200: #404040;
+  --color-brand-300: #737373;
+  --color-brand-400: #9a9a9a;
+  --color-brand-500: #b5b5b5;
+  --color-brand-600: #d4d4d4;
+  --color-brand-700: #e5e5e5;
+  --color-brand-800: #f0f0f0;
+  /* Solid fill token: white in dark mode for primary actions/surfaces. */
+  --color-brand-900: #ffffff;
+  --color-brand-950: #d4d4d4;
+
+  /* Semantic status colors: preserved for meaning, tuned for dark contrast. */
+  --color-success-50: #102117;
+  --color-success-100: #173323;
+  --color-success-200: #245236;
+  --color-success-600: #22c55e;
+  --color-success-700: #4ade80;
+  --color-success-800: #86efac;
+
+  --color-danger-50: #2a1414;
+  --color-danger-100: #3b1818;
+  --color-danger-200: #6b2222;
+  --color-danger-600: #ef4444;
+  --color-danger-700: #f87171;
+  --color-danger-800: #fca5a5;
+
+  --color-warning-50: #2a2110;
+  --color-warning-100: #3b2f14;
+  --color-warning-200: #6b531f;
+  --color-warning-600: #f59e0b;
+  --color-warning-700: #fbbf24;
+  --color-warning-800: #fde68a;
+
+  /* Neutral informational surfaces: no blue tint in Night Mode. */
+  --color-info-50: #1a1a1a;
+  --color-info-100: #242424;
+  --color-info-200: #404040;
+  --color-info-600: #d4d4d4;
+  --color-info-700: #e5e5e5;
+
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.45),
+    0 1px 3px 0 rgb(0 0 0 / 0.55);
+  --shadow-elevated: 0 10px 30px -12px rgb(0 0 0 / 0.7);
+}
+
+[data-theme="dark"] ::selection {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
