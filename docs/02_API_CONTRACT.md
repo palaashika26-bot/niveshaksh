@@ -557,6 +557,13 @@ window (the API serves a frozen historical window and never extrapolates).
 or period is not covered, the status is `succeeded` with `verdict: "INCONCLUSIVE"` and a
 `missing_data` array — never a fabricated answer.
 
+`outcome.claimed_unit` is the comparison unit after normalization. For HTML filings,
+`evidence[].page` is null and `evidence[].location` identifies the table and period
+column. `vendor_context` gives the separate vendor amount and CSV coordinates when
+available. `related_filings` gives filed reference and other-basis figures with their
+own evidence. The claimed and filed values are comparable only when a definition and
+basis match.
+
 **Errors:** `401`, `403 NOT_OWNER`, `404`, `500`, `504`.
 
 ---
@@ -922,6 +929,10 @@ id); duplicate refs rejected; session ownership enforced.
 
 `numeric_guard.violations > 0` can never be returned to a client: the job fails instead
 (`500`, internal error logged). This is a hard invariant.
+
+Report sections can include the analysis UUID within each `facts_used` reference to
+distinguish multiple results from the same engine. HTML renders the stored sections and
+sources. The unlisted link returns `404` after the report's stored expiry.
 
 **Errors:** `404`, `500`, `504`.
 

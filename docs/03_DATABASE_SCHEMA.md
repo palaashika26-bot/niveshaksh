@@ -74,7 +74,7 @@
 
 **Seeded rows (fixed):** `company_filing` T1, `amfi_snapshot` T2, `yahoo_ohlcv` T3,
 `mfapi_nav` T3, `vendor_financials` T3, `yahoo_corporate_actions` T4,
-`user_input` T5, `llm_extraction` (no tier — labelled `llm_extraction`).
+`user_input` T5, `llm_extraction` T5. LLM output stays labelled as unverified extraction.
 
 ### 3.2 `users` — reserved for post-MVP accounts
 
