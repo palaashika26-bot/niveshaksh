@@ -1,0 +1,60 @@
+name: niveshaksh-staging
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: niveshaksh-staging-api:local
+
+x-database-url: &database-url
+  postgresql+psycopg://niveshaksh:${STAGING_POSTGRES_PASSWORD:?Run backend/scripts/init_staging.py}@db:5432/niveshaksh
+
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: niveshaksh
+      POSTGRES_USER: niveshaksh
+      POSTGRES_PASSWORD: ${STAGING_POSTGRES_PASSWORD:?Run backend/scripts/init_staging.py}
+    volumes:
+      - staging-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, niveshaksh, -d, niveshaksh]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    <<: *backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: *database-url
+    command: [python, -m, alembic, upgrade, head]
+
+  api:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:10000"
+    environment:
+      APP_ENV: development
+      DATABASE_URL: *database-url
+      BACKEND_CORS_ORIGINS: ${STAGING_FRONTEND_ORIGIN:-http://localhost:3000}
+      SESSION_SIGNING_KEY: ${STAGING_SESSION_KEY:?Run backend/scripts/init_staging.py}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OCR_LANGUAGES: ${OCR_LANGUAGES:-eng}
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:10000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  staging-data:
