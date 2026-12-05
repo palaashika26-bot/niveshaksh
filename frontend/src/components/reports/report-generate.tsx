@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -20,7 +19,10 @@ import {
   Input,
   Select,
 } from "@/components/ui";
-import type { ReportEngine, ReportSectionId } from "@/types";
+import { ApiJobFeedback } from "@/components/shared/api-job-feedback";
+import { apiPath, jsonBody } from "@/lib/api-client";
+import { useApiJob } from "@/lib/use-api-job";
+import type { ReportEngine, ReportResponse, ReportSectionId } from "@/types";
 
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -95,13 +97,12 @@ export function ReportGenerateForm() {
     "limitations",
     "sources",
   ]);
-  const [attempted, setAttempted] = useState(false);
+  const job = useApiJob<ReportResponse>("/api/v1/reports/generate");
   const [fieldError, setFieldError] = useState<string | null>(null);
 
   const fieldId = (name: string) => `${baseId}-${name}`;
 
   function markDirty() {
-    setAttempted(false);
     setFieldError(null);
   }
 
@@ -155,7 +156,6 @@ export function ReportGenerateForm() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setAttempted(true);
     setFieldError(null);
 
     const trimmedTitle = title.trim();
@@ -205,7 +205,12 @@ export function ReportGenerateForm() {
       return;
     }
 
-    // Backend (Engine 4) is not connected: no report is generated.
+    void job.submit(jsonBody({
+      title: trimmedTitle || undefined,
+      analysis_refs: references.map(({ engine, analysisId }) => ({ engine, analysis_id: analysisId.trim() })),
+      sections,
+      format: "html",
+    }));
   }
 
   return (
@@ -226,9 +231,6 @@ export function ReportGenerateForm() {
               </CardDescription>
             </div>
           </div>
-          <Badge variant="warning" dot>
-            Preview only
-          </Badge>
         </div>
       </CardHeader>
       <CardContent className="pt-5">
@@ -459,37 +461,31 @@ export function ReportGenerateForm() {
 
           <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-xl text-xs leading-5 text-subtle">
-              No report is generated in this preview. With the backend
-              disconnected, submitting only validates the documented request
-              shape locally.
+              Use completed analysis IDs from this browser session.
             </p>
-            <Button type="submit" size="lg" className="w-full shrink-0 sm:w-auto">
+            <Button type="submit" disabled={job.pending} size="lg" className="w-full shrink-0 sm:w-auto">
               <ShieldCheck aria-hidden="true" />
               Generate Report
             </Button>
           </div>
 
-          <div aria-live="polite" role="status">
-            {attempted && !fieldError ? (
-              <div className="rounded-md border border-warning-200 bg-warning-50 px-3 py-3 text-sm leading-6 text-warning-800">
-                <p className="font-medium">Backend not connected.</p>
-                <p className="mt-1">
-                  No report was generated, no report ID was issued, no report
-                  was stored and no PDF was created. When Engine 4 is
-                  connected, this request would reference{" "}
-                  {references.length} succeeded{" "}
-                  {references.length === 1 ? "analysis" : "analyses"} and
-                  request {sections.length}{" "}
-                  {sections.length === 1 ? "section" : "sections"} in HTML.
-                </p>
-                <p className="mt-2 text-xs text-warning-700">
-                  {title.trim()
-                    ? `Local preview title: “${title.trim()}”.`
-                    : "No title supplied; the backend would use its own title rule."}
-                </p>
-              </div>
-            ) : null}
-          </div>
+          <ApiJobFeedback pending={job.pending} error={job.error} />
+          {job.result && (
+            <section aria-live="polite" className="space-y-4 rounded-lg border border-border p-4">
+              <h2 className="font-semibold">{job.result.title}</h2>
+              {job.result.render_url && (
+                <a className="text-brand-700 underline" href={apiPath(job.result.render_url)} target="_blank" rel="noreferrer">
+                  Open printable report
+                </a>
+              )}
+              {job.result.sections.map((section) => (
+                <div key={section.id}>
+                  <h3 className="font-medium">{section.heading}</h3>
+                  <p className="whitespace-pre-wrap text-sm text-muted">{section.body}</p>
+                </div>
+              ))}
+            </section>
+          )}
         </form>
       </CardContent>
     </Card>

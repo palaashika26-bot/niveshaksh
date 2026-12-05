@@ -1,31 +1,31 @@
 # Phase 6 integration and staging
 
-The backend exposes all 18 MVP routes. Harkeerat is wiring the frontend to the API, with Aashika returning for Phase 7. The main contract for client work is `/openapi.json` from the running backend, together with `02_API_CONTRACT.md`. The previous Phase 3 comparison is recorded in `backend/README.md`.
+The backend exposes all 18 MVP routes. The frontend calls those routes through a same-origin rewrite. See the frontend README for hosted setup. The main contract for client work is `/openapi.json` from the running backend, together with `02_API_CONTRACT.md`. The previous Phase 3 comparison is recorded in `backend/README.md`.
 
 ## Endpoint handoff
 
 | Method and path | Client behavior to verify | Current status |
 |---|---|---|
 | `GET /health` | Treat the unwrapped `status`, `service` and `version` as process health. | Backend test covers the endpoint. |
-| `GET /api/v1/system/status` | Show `ready` and `degraded`. Show a visible unavailable state before the seed. | Dashboard uses local state. |
-| `GET /api/v1/instruments` | Bind `type`, `q`, `limit` and `offset`. Branch on `items` and `count`. | Market explorer uses its local instrument list. |
-| `GET /api/v1/instruments/{symbol}` | Encode the symbol as a path component. Handle null coverage and source fields. | Stock screen needs the live detail query. |
-| `GET /api/v1/market/{symbol}/history` | Prefer `fields=ohlcv,returns,tr_index,range`. Handle null first-day returns and separate raw prices from total-return values. | Stock chart needs the live series. |
-| `GET /api/v1/market/{symbol}/metrics` | Format `{value, unit}`. A ratio such as `-0.1298` is displayed as `-12.98%` when the metric is a return. Preserve null and distinguish ratios such as Sharpe from returns. | Stock metrics need live types and data. |
-| `GET /api/v1/funds` | Use string scheme codes and a nullable NAV window. | Market explorer needs the live catalogue. |
-| `GET /api/v1/funds/{fund_id}/nav` | Use dated NAV points and nullable provenance fields. Keep the AMFI same-day comparison separate from the history. | Fund chart needs the live series. |
-| `GET /api/v1/funds/{fund_id}/metrics` | Surface the price-index limitation and handle null values and insufficient common dates. | Fund metric panel needs live types and data. |
-| `POST /api/v1/verification/analyze` | Use the structured claim form. Send credentials, accept 202 and follow `poll_url`. | Form performs local validation. |
-| `GET /api/v1/verification/{analysis_id}` | Show queued/running, then verdict and typed evidence. Show a table locator when `page` is null. Handle `401`, `403` and failed worker responses. | Result and evidence panels need live polling. |
-| `POST /api/v1/claims/analyze` | Send either JSON text or multipart file and let the browser set the multipart boundary. Show 413 and 415 in context. | E2 accepts user-supplied inputs. A live run requires OpenRouter configuration. |
-| `GET /api/v1/claims/{analysis_id}` | Treat missing extraction and numeric checks as unavailable. Display indicators without assigning guilt or regulatory status. Show 502 for provider or OCR failures. | Owner-only polling is wired. Live provider verification remains pending. |
-| `POST /api/v1/risk/analyze` | Encode `from` and `to` as ISO dates. Show `422` for an insufficient window. | Risk workflow needs a live form and poll integration. |
-| `GET /api/v1/risk/{analysis_id}` | E3 job metrics are numbers or null directly. Preserve signs and the study period. | Risk workflow needs live result types. |
-| `GET /api/v1/anomalies` | Preserve the classification enum and use total filtered count for paging. Explain `unexplained` as a coverage limitation. | Risk and instrument panels need the live read. |
-| `POST /api/v1/reports/generate` | Submit 1–5 owned, completed references with matching engine IDs. Show unauthorized and invalid refs separately. | Report form checks references locally. |
-| `GET /api/v1/reports/{report_id}` | Branch before using completed report data. Pending `generated_at` is null. Open `render_url` for unlisted HTML and use the print dialog for PDF. | Report view needs live polling and a render link. |
+| `GET /api/v1/system/status` | Show `ready` and `degraded`. Show a visible unavailable state before the seed. | Dashboard displays backend readiness and a retry action. |
+| `GET /api/v1/instruments` | Bind `type`, `q`, `limit` and `offset`. Branch on `items` and `count`. | Market explorer loads the stock catalogue and filters it locally. |
+| `GET /api/v1/instruments/{symbol}` | Encode the symbol as a path component. Handle null coverage and source fields. | Stock screen loads the live source information. |
+| `GET /api/v1/market/{symbol}/history` | Prefer `fields=ohlcv,returns,tr_index,range`. Handle null first-day returns and separate raw prices from total-return values. | Stock screen displays the latest archived closes and index observations. |
+| `GET /api/v1/market/{symbol}/metrics` | Format `{value, unit}`. A ratio such as `-0.1298` is displayed as `-12.98%` when the metric is a return. Preserve null and distinguish ratios such as Sharpe from returns. | Stock screen displays live metric values and limitations. |
+| `GET /api/v1/funds` | Use string scheme codes and a nullable NAV window. | Market explorer loads the fund catalogue. |
+| `GET /api/v1/funds/{fund_id}/nav` | Use dated NAV points and nullable provenance fields. Keep the AMFI same-day comparison separate from the history. | Fund screen displays the latest archived NAV observations. |
+| `GET /api/v1/funds/{fund_id}/metrics` | Surface the price-index limitation and handle null values and insufficient common dates. | Fund screen displays live metric values and limitations. |
+| `POST /api/v1/verification/analyze` | Use the structured claim form. Send credentials, accept 202 and follow `poll_url`. | Form submits validated inputs to the API. |
+| `GET /api/v1/verification/{analysis_id}` | Show queued/running, then verdict and typed evidence. Show a table locator when `page` is null. Handle `401`, `403` and failed worker responses. | The form polls and displays the verdict and filing evidence. |
+| `POST /api/v1/claims/analyze` | Send either JSON text or multipart file and let the browser set the multipart boundary. Show 413 and 415 in context. | The form sends JSON text or multipart uploads. Local staging uses Ollama. |
+| `GET /api/v1/claims/{analysis_id}` | Treat missing extraction and numeric checks as unavailable. Display indicators without assigning guilt or regulatory status. Show 502 for provider or OCR failures. | The form displays claims, warnings and filing citations. |
+| `POST /api/v1/risk/analyze` | Encode `from` and `to` as ISO dates. Show `422` for an insufficient window. | The risk form submits dates and polls the job. |
+| `GET /api/v1/risk/{analysis_id}` | E3 job metrics are numbers or null directly. Preserve signs and the study period. | Risk results display signed returns and the historical window. |
+| `GET /api/v1/anomalies` | Preserve the classification enum and use total filtered count for paging. Explain `unexplained` as a coverage limitation. | Risk and stock screens display live anomaly flags. |
+| `POST /api/v1/reports/generate` | Submit 1–5 owned, completed references with matching engine IDs. Show unauthorized and invalid refs separately. | Report form submits analysis IDs using the current browser session. |
+| `GET /api/v1/reports/{report_id}` | Branch before using completed report data. Pending `generated_at` is null. Open `render_url` for unlisted HTML and use the print dialog for PDF. | Report form polls, renders results and links to printable HTML. |
 
-Run frontend lint, typecheck and build with the locked dependencies once Harkeerat has wired the API calls. Failed polls return the standard error envelope. Shared poll handling should respect `Retry-After` on `429`, stop after 120 seconds and show a retry path. Browser requests that need the session use `credentials: "include"`.
+Verify frontend lint, typecheck and build with the locked dependencies before deployment. Failed polls return the standard error envelope. Shared poll handling should respect `Retry-After` on `429`, stop after 120 seconds and show a retry path. Browser requests that need the session use `credentials: "include"`.
 
 ## Local staging for API wiring
 
@@ -92,6 +92,6 @@ Documentation references [Render Docker](https://render.com/docs/docker), [Rende
 ## Verification scope
 
 - The endpoint table matches all 18 OpenAPI routes. On 4 December 2026, the full suite passed all 60 tests against disposable PostgreSQL in 39.64 seconds. This covers the TCS filing, risk metrics, report content and E2 claim persistence. E2 used a simulated OpenRouter response. The staging session test covers secure cookie attributes, an unchanged signing key across app instances, and the exact CORS origin. Pytest reported one Starlette `TestClient` deprecation warning. Live OpenRouter and Tesseract behavior remain unverified.
-- The Next.js source has no `fetch` calls or configured API base usage, and the pinned frontend dependencies are absent in this checkout. Browser QA and the Vercel rewrite remain pending.
+- The Next.js frontend uses a same-origin API rewrite configured by `BACKEND_API_ORIGIN`. The local browser smoke passed dashboard readiness, markets and instrument data, E1 filing evidence, E2 via Ollama, E3 signed returns, and printable E4 reports. Verify the rewrite and session cookie on the hosted domain before the demo.
 - The Compose API ran locally with a healthy database and 39 seeded reconciliation rows. The host-side PostgreSQL rerun cleared all four earlier E1-related failures after E1 was changed to read `filed_location` from the base table. The complete four-engine smoke run is pending. This ZIP checkout has no Git metadata.
 - E2 processing for user-supplied inputs is implemented. The Docker API completed the public TCS claim with Ollama 0.40.19 and returned `SUPPORTED`, INR 73,188 crore, and page 8 of the archived filing. Hosted E2 needs an eligible inference endpoint and a live smoke test. Corpus evaluation remains pending as agreed. Hosted deployment needs an approved target.

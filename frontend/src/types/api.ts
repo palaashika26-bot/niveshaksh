@@ -60,7 +60,6 @@ export interface Assumption {
  * Engine 1 — Financial Information Credibility
  * Types for POST /api/v1/verification/analyze and
  * GET /api/v1/verification/{analysis_id} (docs/02_API_CONTRACT.md §D).
- * Types only; no backend connection exists in this phase.
  * ------------------------------------------------------------------------- */
 
 /** `metric` enum for E1 (docs/02_API_CONTRACT.md §D.1). */
@@ -104,6 +103,7 @@ export interface EvidenceItem {
   publication_date?: string | null;
   page?: number | null;
   line_item?: string | null;
+  location?: string | null;
   snippet?: string | null;
   /** SHA-256 document hash; present when available. */
   sha256?: string | null;
@@ -156,7 +156,6 @@ export interface VerificationAnalysis {
  * Engine 2 — Financial Claim and Influencer Analysis
  * Types for POST /api/v1/claims/analyze and GET /api/v1/claims/{analysis_id}
  * (docs/02_API_CONTRACT.md §E, docs/04_ENGINE_DESIGN.md §3).
- * Types only; no backend connection exists in this phase.
  * ------------------------------------------------------------------------- */
 
 /** E2 input type (docs/02_API_CONTRACT.md §E.1). */
@@ -238,7 +237,7 @@ export interface ClaimAnalysis {
   claims?: ExtractedClaim[];
   risk_indicators?: ClaimRiskIndicator[];
   missing_disclosures?: ClaimMissingDisclosure[];
-  numbers_checked?: unknown[];
+  numbers_checked?: { evidence?: EvidenceItem[] }[];
   summary?: string | null;
   limitations?: Limitation[];
 }
@@ -247,7 +246,7 @@ export interface ClaimAnalysis {
  * Engine 4 — Investor reports
  * Types for POST /api/v1/reports/generate and
  * GET /api/v1/reports/{report_id} (docs/02_API_CONTRACT.md §G,
- * docs/04_ENGINE_DESIGN.md §5). Types only; no backend connection exists.
+ * docs/04_ENGINE_DESIGN.md §5).
  * ------------------------------------------------------------------------- */
 
 /** Engines whose succeeded analyses may be referenced by a report. */

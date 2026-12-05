@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import {
   EngineReadiness,
   QuickAccess,
-  RecentActivity,
   TransparencyPanel,
   WelcomeSection,
 } from "@/components/dashboard";
@@ -20,10 +19,7 @@ export default function DashboardPage() {
 
       <QuickAccess />
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:gap-8">
-        <EngineReadiness />
-        <RecentActivity />
-      </div>
+      <EngineReadiness />
 
       <TransparencyPanel />
     </div>

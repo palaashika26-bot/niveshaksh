@@ -3,10 +3,7 @@
 Frontend foundation for **Niveshaksh**, an AI-powered financial verification and
 risk-intelligence platform for Indian retail investors.
 
-This phase establishes the design system, reusable interface primitives, the shared
-application shell, and the complete front-end screens. It does **not** connect to the
-backend, a database, market data, or any analysis engine, so it contains no financial
-metrics, generated analysis, or generated reports.
+The frontend uses the FastAPI research backend for market data, analysis jobs, and reports. See [API integration](#api-integration) for local and hosted setup.
 
 ---
 
@@ -30,7 +27,7 @@ first real chart, so the dependency is not carried unused through the foundation
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -44,8 +41,7 @@ Open <http://localhost:3000>.
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Run the TypeScript compiler with no output |
 
-No environment variables are required. The root `.env.example` records the planned
-`NEXT_PUBLIC_API_BASE_URL`; nothing consumes it yet.
+The dev server defaults to the local API. A production build needs `BACKEND_API_ORIGIN` to connect to the API.
 
 ---
 
@@ -59,11 +55,11 @@ frontend/
     │   ├── globals.css         Design tokens + base styles
     │   ├── layout.tsx          Fonts, metadata, AppShell
     │   ├── page.tsx            Dashboard (welcome, quick access, engine status)
-    │   ├── claims/             AI claim analyser preview
+    │   ├── claims/             AI claim analyser
     │   ├── markets/            Stock & mutual fund explorer
-    │   ├── reports/            Report composition preview
-    │   ├── risk/               Risk & anomalies placeholder
-    │   ├── verify/             Financial verification preview
+    │   ├── reports/            Report composition
+    │   ├── risk/               Risk & anomalies
+    │   ├── verify/             Financial verification
     │   ├── loading.tsx         Route loading state
     │   ├── error.tsx           Route error boundary
     │   ├── not-found.tsx       404 state
@@ -97,12 +93,12 @@ sidebar or header. Navigation is defined once in `src/lib/navigation.ts`.
 
 | Section | Label | Route | State |
 |---|---|---|---|
-| Overview | Dashboard | `/` | Built; front-end preview only |
-| Analysis | Stock & Mutual Funds | `/markets` | Explorer built; `/stocks/[symbol]` and `/funds/[code]` detail routes built |
-| Analysis | Financial Verification | `/verify` | Interface built; backend not connected |
-| Analysis | AI Claim Analyser | `/claims` | Interface built; backend not connected |
-| Analysis | Risk & Anomalies | `/risk` | Placeholder |
-| Workspace | Reports | `/reports` | Report composition interface built; backend not connected |
+| Overview | Dashboard | `/` | Backend engine readiness |
+| Analysis | Stock & Mutual Funds | `/markets` | Archived stock and fund catalogue |
+| Analysis | Financial Verification | `/verify` | API-based filing verification |
+| Analysis | AI Claim Analyser | `/claims` | API-based claim analysis |
+| Analysis | Risk & Anomalies | `/risk` | Historical risk and anomalies |
+| Workspace | Reports | `/reports` | API-based printable reports |
 
 Behaviour:
 
@@ -112,16 +108,12 @@ Behaviour:
   menu button opens it; the close button, Escape key, backdrop click or any nav link
   closes it. Focus moves into the drawer, is trapped while open, and returns to the
   menu button on close. Background scrolling is locked while the drawer is open.
-- **Header:** mobile menu control, current section and page title, and an honest
-  “Engines not connected” / “Demo” indicator. There are no fake users, notifications
-  or balances.
+- **Header:** mobile menu control, current section, page title, and theme toggle.
 - **Active state:** `aria-current="page"` plus a navy-tinted background and left rule.
   Child routes such as `/stocks/TCS.NS` and `/reports/[id]` keep their parent section
   active through `matchPaths`.
 
-All shell routes render the application shell. Feature screens that are not backed by
-an engine show explicit interface-preview states; no financial data, chart, API call or
-engine output is present.
+All analytical screens use the shared shell and display API loading and failure states.
 
 ---
 
@@ -161,14 +153,11 @@ Rules of use:
 `QuickAccess`, `EngineReadiness`, `RecentActivity`, `TransparencyPanel` and
 `SectionHeading`. Content definitions (engines, quick-access cards, transparency copy)
 live in `src/lib/dashboard.ts`, separate from the presentation components. The dashboard
-shows no financial figures and invents no activity; engine status is explicitly a
-front-end preview.
+shows engine status returned by the backend.
 
 Feature components live under `src/components/markets`, `instruments`, `verify`,
 `claims` and `reports`. The instrument inventory (real symbols and scheme codes, with no
-metric values) is defined in `src/lib/instruments.ts`. Each feature screen documents its
-backend contract and shows an honest preview or empty state until the engine is
-connected.
+metric values) is defined in `src/lib/instruments.ts`. The shared API client and polling hooks live in `src/lib/`.
 
 `src/components/ui/index.ts` exports:
 
@@ -188,15 +177,30 @@ Status and verdict labels follow `docs/02_API_CONTRACT.md` exactly:
 
 ## Scope boundaries
 
-- The shared sidebar, header, navigation and theme (light/dark, persisted and applied
-  before paint) are implemented. The dashboard, markets explorer, instrument detail
-  routes, verification, claim analyser and report composition screens are built as
-  front-end previews; `/risk` remains a placeholder.
-- No analysis functionality: screens contain no financial figures, no charts, no live
-  status and no fabricated activity. Forms validate input locally and state clearly that
-  the backend is not connected.
-- No API client and no **`NEXT_PUBLIC_*`** secret values.
-- No fabricated market data, sample financial metrics, generated claims or reports.
-- No authentication, user profiles or notifications.
+The app uses the historical research dataset and anonymous browser sessions. Report
+references come from completed analyses in the same session.
 
-See the repository-level `README.md` and `docs/01_ARCHITECTURE.md` for the broader plan.
+## API integration
+
+Run `npm ci` and `npm run dev` from `frontend/`. The development server forwards
+`/api/v1/*` to `http://127.0.0.1:8000`, so start the seeded FastAPI backend first.
+Set the server-side `BACKEND_API_ORIGIN` when using a different API origin, including
+when building a local production preview. Use the same frontend origin throughout
+a browser session so report generation can refer to previously completed analyses.
+
+For a hosted demo, deploy the repository's `render.yaml` Blueprint to Render and
+import the same branch into Vercel with `frontend` as the root directory. Add
+`BACKEND_API_ORIGIN=https://<api-service>.onrender.com` to the Vercel environment
+before building. The browser uses relative API URLs and receives the API's session
+cookie through the rewrite.
+
+Render runs the database migrations at startup. To seed the hosted database, grant
+the operator's IP temporary access in Render, use the external PostgreSQL URL with
+TLS in the operator's local `DATABASE_URL`, and run
+`python -m scripts.seed_research <path-to-original-zip>` from `backend/`.
+Remove the temporary IP rule after seeding. The ZIP and credentials stay out of
+the repository. Check `/health` on Render and `/api/v1/system/status` through Vercel.
+
+The hosted demo supports verification, risk, and reports after seeding. Live claim
+analysis uses Ollama in local staging. Hosted claims require a separate eligible
+inference endpoint. Free Render PostgreSQL expires after 30 days.
