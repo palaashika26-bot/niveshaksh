@@ -3,21 +3,20 @@
 import { useId, useState, type FormEvent } from "react";
 import { CircleAlert, ShieldCheck } from "lucide-react";
 
-import { Button, Input, Select, Textarea } from "@/components/ui";
+import { Button, Input, Select, Textarea, VerdictBadge } from "@/components/ui";
+import { AnalysisReference, ApiJobFeedback } from "@/components/shared/api-job-feedback";
+import { jsonBody } from "@/lib/api-client";
+import { useApiJob } from "@/lib/use-api-job";
+import { formatNumber } from "@/lib/format";
+import { EvidenceLinks } from "@/components/shared/evidence-links";
 import { stocks } from "@/lib/instruments";
 import type {
   AccountingBasis,
   ClaimedUnit,
   E1Metric,
+  VerificationAnalysis,
+  VerificationAnalyzeRequest,
 } from "@/types";
-
-/**
- * Structured Engine 1 claim form (docs/02_API_CONTRACT.md §D.1).
- *
- * Frontend preview only: no API request is made. Submitting validates input
- * shape and shows an honest "backend not connected" notice — it never
- * produces a verdict or any evidence.
- */
 
 const METRIC_OPTIONS: readonly { value: E1Metric; label: string }[] = [
   { value: "revenue", label: "Revenue" },
@@ -37,7 +36,11 @@ const BASIS_OPTIONS: readonly { value: AccountingBasis; label: string }[] = [
   { value: "standalone", label: "Standalone" },
 ];
 
-const PERIOD_SUGGESTIONS = ["Q1 FY27", "Q2 FY27", "FY26", "FY27"] as const;
+const QUARTERS = {
+  "Q1 FY27": { start: "2026-04-01", end: "2026-06-30" },
+  "Q2 FY27": { start: "2026-07-01", end: "2026-09-30" },
+} as const;
+const PERIOD_SUGGESTIONS = Object.keys(QUARTERS);
 
 type ClaimFormState = {
   instrument: string;
@@ -66,7 +69,7 @@ const INITIAL_STATE: ClaimFormState = {
 export function ClaimForm() {
   const baseId = useId();
   const [form, setForm] = useState<ClaimFormState>(INITIAL_STATE);
-  const [attempted, setAttempted] = useState(false);
+  const job = useApiJob<VerificationAnalysis>("/api/v1/verification/analyze");
   const [fieldError, setFieldError] = useState<string | null>(null);
 
   const fieldId = (name: string) => `${baseId}-${name}`;
@@ -80,9 +83,7 @@ export function ClaimForm() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setAttempted(true);
 
-    // Minimal client-side shape checks only; nothing is sent anywhere.
     if (!form.instrument.trim()) {
       setFieldError("Enter a company name or stock symbol.");
       return;
@@ -92,7 +93,7 @@ export function ClaimForm() {
       return;
     }
     if (!form.periodLabel.trim()) {
-      setFieldError("Enter the financial period (quarter or year).");
+      setFieldError("Enter the financial period (quarter).");
       return;
     }
     if (form.claimedValue.trim() === "" || !Number.isFinite(Number(form.claimedValue))) {
@@ -100,8 +101,27 @@ export function ClaimForm() {
       return;
     }
 
+    const label = form.periodLabel.trim().toUpperCase();
+    const period = QUARTERS[label as keyof typeof QUARTERS];
+    if (!period || (form.periodStart && form.periodStart !== period.start) || (form.periodEnd && form.periodEnd !== period.end)) {
+      setFieldError("Use Q1 FY27 (Apr–Jun 2026) or Q2 FY27 (Jul–Sep 2026) and matching dates.");
+      return;
+    }
+    const input = form.instrument.trim();
+    const instrument = stocks.find((stock) =>
+      [stock.symbol, stock.symbol.replace(/\.NS$/, ""), stock.name].some((value) => value.toLowerCase() === input.toLowerCase())
+    );
+    const request: VerificationAnalyzeRequest = {
+      instrument_symbol: instrument?.symbol ?? input.toUpperCase(),
+      claim_text: form.claimText.trim(),
+      metric: form.metric,
+      claimed_value: Number(form.claimedValue),
+      claimed_unit: form.claimedUnit,
+      period: { label, ...period },
+      basis: form.basis,
+    };
     setFieldError(null);
-    // Backend (Engine 1) is not connected: no verification is performed.
+    void job.submit(jsonBody(request));
   }
 
   const isEps = form.metric === "eps_basic";
@@ -140,7 +160,7 @@ export function ClaimForm() {
           </datalist>
           <p id={fieldId("instrument-hint")} className="text-xs leading-5 text-subtle">
             NSE symbol with exchange suffix (e.g. RELIANCE.NS) or the company
-            name. Coverage is decided by the verification engine when connected.
+            name for a covered company.
           </p>
         </div>
 
@@ -193,7 +213,7 @@ export function ClaimForm() {
             list={fieldId("periods")}
             value={form.periodLabel}
             onChange={(event) => update("periodLabel", event.target.value)}
-            placeholder="e.g. Q2 FY27 or FY26"
+            placeholder="e.g. Q2 FY27"
             autoComplete="off"
             required
           />
@@ -359,25 +379,29 @@ export function ClaimForm() {
 
       <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-xl text-xs leading-5 text-subtle">
-          Nothing is sent anywhere. With no backend connected, submitting only
-          checks your input shape — no verification is performed and no result
-          or evidence is created.
+          The comparison uses the archived filing for the selected quarter and accounting basis.
         </p>
-        <Button type="submit" size="lg" className="w-full shrink-0 sm:w-auto">
+        <Button type="submit" disabled={job.pending} size="lg" className="w-full shrink-0 sm:w-auto">
           <ShieldCheck aria-hidden="true" />
           Verify Claim
         </Button>
       </div>
 
-      <div aria-live="polite" role="status">
-        {attempted && !fieldError ? (
-          <p className="rounded-md border border-warning-200 bg-warning-50 px-3 py-2.5 text-sm leading-6 text-warning-800">
-            Backend not connected. Your claim was not verified, no verdict was
-            assigned, and no evidence was retrieved. This is a form preview
-            only.
-          </p>
-        ) : null}
-      </div>
+      <ApiJobFeedback pending={job.pending} error={job.error} />
+      {job.result && (
+        <section aria-live="polite" className="space-y-3 rounded-lg border border-border p-4">
+          <h2 className="font-semibold">Verification result</h2>
+          {job.result.outcome && (
+            <>
+              <VerdictBadge verdict={job.result.outcome.verdict} />
+              <p className="text-sm">Claimed {formatNumber(job.result.outcome.claimed_value)} · Filed {formatNumber(job.result.outcome.filed_value)} {job.result.outcome.tolerance?.unit?.replaceAll("_", " ")}</p>
+            </>
+          )}
+          <p className="text-sm text-muted">{job.result.explanation}</p>
+          <EvidenceLinks items={job.result.evidence ?? []} />
+          <AnalysisReference id={job.result.analysis_id} />
+        </section>
+      )}
     </form>
   );
 }

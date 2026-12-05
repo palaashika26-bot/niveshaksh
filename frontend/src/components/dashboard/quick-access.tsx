@@ -19,7 +19,7 @@ export function QuickAccess() {
       <SectionHeading
         id="quick-access-heading"
         title="Start an analysis"
-        description="Choose an area to explore. Every screen is a front-end preview until the engines are connected."
+        description="Open a research tool or browse the historical market data."
         action={<Badge variant="neutral">Preview only</Badge>}
       />
 

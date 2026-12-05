@@ -4,7 +4,7 @@ import { Menu } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 import { ThemeToggle } from "@/components/theme";
-import { Badge, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import {
   findNavigationItem,
   findNavigationSection,
@@ -52,10 +52,6 @@ export function AppHeader({ menuOpen, onMenuClick }: AppHeaderProps) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <Badge variant="warning" dot className="shrink-0">
-            <span className="hidden sm:inline">Engines not connected</span>
-            <span className="sm:hidden">Demo</span>
-          </Badge>
           <ThemeToggle />
         </div>
       </div>

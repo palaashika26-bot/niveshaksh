@@ -3,8 +3,12 @@
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { CircleAlert, FileText, ImageIcon, ScanSearch, Upload, X } from "lucide-react";
 
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Textarea } from "@/components/ui";
-import type { ClaimInputType } from "@/types";
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Textarea } from "@/components/ui";
+import { AnalysisReference, ApiJobFeedback } from "@/components/shared/api-job-feedback";
+import { jsonBody } from "@/lib/api-client";
+import { useApiJob } from "@/lib/use-api-job";
+import { EvidenceLinks } from "@/components/shared/evidence-links";
+import type { ClaimAnalysis, ClaimInputType } from "@/types";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const IMAGE_TYPES = ["image/png", "image/jpeg"] as const;
@@ -75,27 +79,21 @@ export function ClaimInput() {
   const [text, setText] = useState("");
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [attempted, setAttempted] = useState(false);
+  const job = useApiJob<ClaimAnalysis>("/api/v1/claims/analyze");
 
   const fieldId = (name: string) => `${baseId}-${name}`;
-
-  function resetAttempt() {
-    setAttempted(false);
-  }
 
   function handleModeChange(next: InputMode) {
     if (next === mode) return;
     setMode(next);
     setSelectedFile(null);
     setFieldError(null);
-    resetAttempt();
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     setFieldError(null);
-    resetAttempt();
     if (!file) return;
     const error = validateFile(file, mode);
     if (error) {
@@ -110,13 +108,11 @@ export function ClaimInput() {
   function removeFile() {
     setSelectedFile(null);
     setFieldError(null);
-    resetAttempt();
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setAttempted(true);
     setFieldError(null);
 
     if (mode === "text") {
@@ -129,6 +125,7 @@ export function ClaimInput() {
         setFieldError("Text exceeds the 20,000 character limit.");
         return;
       }
+      void job.submit(jsonBody({ input_type: "text", text: value }));
       return;
     }
 
@@ -142,6 +139,9 @@ export function ClaimInput() {
       setFieldError(error);
       return;
     }
+    const body = new FormData();
+    body.append("file", selectedFile.file);
+    void job.submit({ body });
   }
 
   const accept = mode === "pdf" ? ".pdf,application/pdf" : "image/png,image/jpeg,.png,.jpg,.jpeg";
@@ -157,11 +157,10 @@ export function ClaimInput() {
             <div className="min-w-0">
               <CardTitle id="claim-input-heading">Analyse a claim</CardTitle>
               <CardDescription className="mt-1">
-                Submit text, an image, or a PDF for Engine 2 claim analysis when the backend is connected.
+                Submit text, an image, or a PDF for claim extraction and evidence checks.
               </CardDescription>
             </div>
           </div>
-          <Badge variant="warning" dot>Preview only</Badge>
         </div>
       </CardHeader>
       <CardContent className="pt-5">
@@ -211,14 +210,14 @@ export function ClaimInput() {
                 id={fieldId("text")}
                 name="text"
                 value={text}
-                onChange={(e) => { setText(e.target.value); setFieldError(null); resetAttempt(); }}
+                onChange={(e) => { setText(e.target.value); setFieldError(null); }}
                 placeholder="Paste the claim, message, post, or promotional content you want to examine..."
                 maxLength={20000}
                 aria-describedby={fieldId("text-hint")}
                 className="min-h-[10rem]"
               />
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs leading-5 text-subtle">
-                <p id={fieldId("text-hint")}>20 to 20,000 characters. Text is kept local in this preview; no OCR or upload occurs.</p>
+                <p id={fieldId("text-hint")}>20 to 20,000 characters.</p>
                 <span className="tabular">{text.trim().length.toLocaleString()} / 20,000</span>
               </div>
             </div>
@@ -239,8 +238,8 @@ export function ClaimInput() {
               />
               <p id={fieldId("file-hint")} className="text-xs leading-5 text-subtle">
                 {mode === "pdf"
-                  ? "PDF only, up to 10 MB and 40 pages per API contract. File stays in your browser; no upload or OCR occurs."
-                  : "PNG or JPEG only, up to 10 MB per API contract. File stays in your browser; no upload or OCR occurs."}
+                  ? "PDF only, up to 10 MB and 40 pages per API contract."
+                  : "PNG or JPEG only, up to 10 MB per API contract."}
               </p>
 
               {selectedFile ? (
@@ -270,29 +269,39 @@ export function ClaimInput() {
 
           <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-xl text-xs leading-5 text-subtle">
-              No files are uploaded and no analysis is performed. This button only validates your input locally until Engine 2 is connected.
+              Submit material you have permission to analyse. The API extracts claims from text or uploaded files.
             </p>
-            <Button type="submit" size="lg" className="w-full shrink-0 sm:w-auto">
+            <Button type="submit" disabled={job.pending} size="lg" className="w-full shrink-0 sm:w-auto">
               <ScanSearch aria-hidden="true" />
               Analyse Claim
             </Button>
           </div>
 
-          <div aria-live="polite" role="status">
-            {attempted && !fieldError ? (
-              <div className="rounded-md border border-warning-200 bg-warning-50 px-3 py-3 text-sm leading-6 text-warning-800">
-                <p className="font-medium">Backend not connected.</p>
-                <p className="mt-1">
-                  Your input was not submitted, no OCR was performed, and no analysis was generated. When Engine 2 is integrated, this request will be sent for claim extraction and indicator analysis.
-                </p>
-                {mode === "text" ? (
-                  <p className="mt-2 text-xs text-warning-700">Local preview: {text.trim().length.toLocaleString()} characters of text ready for submission.</p>
-                ) : selectedFile ? (
-                  <p className="mt-2 text-xs text-warning-700">Local preview: {selectedFile.name} ({formatBytes(selectedFile.size)}) selected; file not uploaded.</p>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+          <ApiJobFeedback pending={job.pending} error={job.error} />
+          {job.result && (
+            <section aria-live="polite" className="space-y-4 rounded-lg border border-border p-4">
+              <h2 className="font-semibold">Claim analysis</h2>
+              <p className="text-sm text-muted">{job.result.summary}</p>
+              <ul className="space-y-3 text-sm">
+                {job.result.claims?.map((claim) => (
+                  <li key={claim.claim_id}>
+                    <p>{claim.claim_text}</p>
+                    <p className="text-muted">{claim.verification?.status} {claim.verification?.reason}</p>
+                  </li>
+                ))}
+              </ul>
+              <ul className="space-y-2 text-sm text-muted">
+                {job.result.risk_indicators?.map((indicator, index) => (
+                  <li key={`${indicator.code}-${index}`}>{indicator.severity} · {indicator.explanation ?? indicator.code}</li>
+                ))}
+                {job.result.missing_disclosures?.map((item, index) => (
+                  <li key={`${item.code}-${index}`}>{item.text}</li>
+                ))}
+              </ul>
+              <EvidenceLinks items={job.result.numbers_checked?.flatMap((check) => check.evidence ?? []) ?? []} />
+              <AnalysisReference id={job.result.analysis_id} />
+            </section>
+          )}
         </form>
       </CardContent>
     </Card>

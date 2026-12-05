@@ -104,7 +104,7 @@ export function SidebarContent({ onNavigate, onClose }: SidebarContentProps) {
             Demo environment
           </div>
           <p className="mt-1 text-xs leading-5 text-muted">
-            Engines are not connected. This interface is a preview.
+            Historical research dataset.
           </p>
         </div>
         <p className="mt-3 px-1 text-[11px] text-subtle">

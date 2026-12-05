@@ -21,7 +21,7 @@ export function TransparencyPanel() {
                 Data transparency and disclaimer
               </h2>
               <p className="mt-1 text-sm leading-6 text-muted">
-                What this preview can and cannot tell you, in plain language.
+                Coverage and limitations of the historical research dataset.
               </p>
             </div>
           </div>

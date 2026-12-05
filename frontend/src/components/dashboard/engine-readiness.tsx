@@ -1,29 +1,34 @@
+"use client";
+
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import { Badge, Card } from "@/components/ui";
+import { useApiRead } from "@/lib/use-api-read";
+import { Badge, Button, Card } from "@/components/ui";
 import { dashboardEngines } from "@/lib/dashboard";
 
 import { SectionHeading } from "@/components/shared/section-heading";
 
 /** Status per engine, with the responsibility text from the engine design. */
 export function EngineReadiness() {
+  const status = useApiRead<{ engines: { id: string; state: "ready" | "degraded"; note: string | null }[] }>("/api/v1/system/status");
   return (
     <section aria-labelledby="engine-readiness-heading" className="min-w-0">
       <SectionHeading
         id="engine-readiness-heading"
         title="Engine readiness"
-        description="What each engine is designed to do, and how far it is implemented in this build."
+        description="Current availability from the research API."
         action={
-          <Badge variant="warning" dot>
-            No engines connected
-          </Badge>
+          <Badge variant={status.data ? "success" : "warning"} dot>{status.data ? "Dataset loaded" : status.error ? "API unavailable" : "Checking API"}</Badge>
         }
       />
 
+      {status.error && <div className="mt-3 flex flex-wrap items-center gap-3"><p role="alert" className="text-sm text-muted">{status.error}</p><Button variant="outline" onClick={status.retry}>Retry</Button></div>}
       <Card className="mt-4">
         <ul className="divide-y divide-border">
-          {dashboardEngines.map((engine) => (
+          {dashboardEngines.map((engine) => {
+            const current = status.data?.engines.find((row) => row.id === engine.id);
+            return (
             <li key={engine.id} className="p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="flex min-w-0 items-center gap-3">
@@ -37,8 +42,8 @@ export function EngineReadiness() {
                     {engine.name}
                   </h3>
                 </div>
-                <Badge variant="neutral" dot className="shrink-0">
-                  {engine.status}
+                <Badge variant={current?.state === "ready" ? "success" : "neutral"} dot className="shrink-0">
+                  {current?.state === "ready" ? "Ready" : current ? "Degraded" : status.error ? "Unavailable" : "Checking"}
                 </Badge>
               </div>
 
@@ -55,11 +60,12 @@ export function EngineReadiness() {
                   <ArrowRight aria-hidden="true" className="size-3.5" />
                 </Link>
                 <span className="text-xs leading-5 text-subtle">
-                  {engine.statusNote}
+                  {current?.note}
                 </span>
               </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </Card>
     </section>

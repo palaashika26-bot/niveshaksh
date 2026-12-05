@@ -1,19 +1,15 @@
-import { Activity } from "lucide-react";
 import type { Metadata } from "next";
 
-import { PagePlaceholder } from "@/components/shared/page-placeholder";
+import { LiveRisk } from "@/components/instruments/live-risk";
+import { PageHeading } from "@/components/ui";
 
-export const metadata: Metadata = {
-  title: "Risk & Anomalies",
-};
+export const metadata: Metadata = { title: "Risk & Anomalies" };
 
 export default function RiskPage() {
   return (
-    <PagePlaceholder
-      eyebrow="Analysis"
-      title="Risk & Anomalies"
-      description="Review risk metrics, anomaly flags and event-study context from the historical window."
-      icon={Activity}
-    />
+    <div className="space-y-6">
+      <PageHeading eyebrow="Engine 3" title="Risk & Anomalies" description="Review risk metrics and anomaly flags from the historical dataset." />
+      <LiveRisk />
+    </div>
   );
 }

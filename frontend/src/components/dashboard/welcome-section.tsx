@@ -20,15 +20,6 @@ export function WelcomeSection() {
           description="Niveshaksh helps Indian retail investors trace a financial claim to its source, understand the risk behind a number, and see clearly what the evidence does and does not support."
         />
 
-        <p className="mt-4 inline-flex max-w-full items-start gap-2 rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-xs leading-5 text-warning-800">
-          <span
-            aria-hidden="true"
-            className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning-600"
-          />
-          <span>
-            Development preview — analysis engines are not connected yet.
-          </span>
-        </p>
       </div>
 
       <Card>

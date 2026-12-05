@@ -1,22 +1,12 @@
+import { LiveInstrument } from "@/components/instruments/live-instrument";
 import { ArrowLeft, Landmark } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import {
-  DataSourcePanel,
-  HistoricalChartPanel,
-  InstrumentIdentity,
-  MetricPanel,
-} from "@/components/instruments";
+import { InstrumentIdentity } from "@/components/instruments";
 import { formatDate } from "@/lib/format";
-import {
-  findFund,
-  fundAssumptions,
-  fundLimitations,
-  fundMetrics,
-  funds,
-} from "@/lib/instruments";
+import { findFund, funds } from "@/lib/instruments";
 import { siteConfig } from "@/lib/site";
 
 type FundPageProps = {
@@ -39,7 +29,7 @@ export async function generateMetadata({
 
   return {
     title: `${fund.name} (${fund.code})`,
-    description: `Research preview for ${fund.name}: NAV history, fund performance, risk context and data limitations from the Niveshaksh research dataset.`,
+    description: `Historical research for ${fund.name}: NAV history, fund performance, risk context and data limitations from the Niveshaksh research dataset.`,
   };
 }
 
@@ -54,31 +44,6 @@ export default async function FundPage({ params }: FundPageProps) {
   const windowLabel = `${formatDate(siteConfig.studyWindow.start)} – ${formatDate(
     siteConfig.studyWindow.end,
   )}`;
-
-  const evidenceRows = [
-    {
-      label: "NAV source",
-      value:
-        "AMFI NAV snapshot with mfapi history mirror (T2/T3). Not connected to this preview.",
-    },
-    {
-      label: "Coverage",
-      value: `Daily NAV across the study window, ${windowLabel}.`,
-    },
-    {
-      label: "Data freshness",
-      value: "Unavailable until backend integration.",
-    },
-    {
-      label: "Benchmark",
-      value:
-        "NIFTY 50 price index (^NSEI); no total-return index in the dataset.",
-    },
-    {
-      label: "Scheme type",
-      value: fund.category,
-    },
-  ];
 
   return (
     <div className="space-y-8">
@@ -106,33 +71,7 @@ export default async function FundPage({ params }: FundPageProps) {
         </div>
       </div>
 
-      <HistoricalChartPanel
-        id="historical-nav-heading"
-        title="Historical NAV"
-        description="Daily net asset value for the research window. The panel is ready for Engine 3 fund data."
-        seriesLabel="Daily NAV"
-        windowLabel={windowLabel}
-        emptyTitle="Historical NAV series not connected"
-        emptyDescription="NAV history will render here once the backend serves the frozen research data. No sample or simulated NAV line is drawn in this preview."
-      />
-
-      <MetricPanel
-        id="fund-metrics-heading"
-        title="Fund performance & risk"
-        description="Documented fund metrics from Engine 3, compared with the NIFTY 50 price index over the common date window."
-        metrics={fundMetrics}
-        footnote="Field definitions follow GET /api/v1/funds/{fund_id}/metrics and the Engine 3 fund checks. Beta and correlation are documented fund metrics, not stock-only fields. No values are displayed until the backend is connected."
-        columns={4}
-      />
-
-      <DataSourcePanel
-        id="fund-evidence-heading"
-        title="Data source & limitations"
-        description="Where the NAV series will come from, what was assumed, and what the comparison can and cannot show."
-        rows={evidenceRows}
-        assumptions={fundAssumptions}
-        limitations={fundLimitations}
-      />
+      <LiveInstrument kind="fund" id={fund.code} />
     </div>
   );
 }
