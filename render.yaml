@@ -6,7 +6,7 @@ services:
     region: singapore
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
-    dockerCommand: sh -c 'python -m alembic upgrade head && exec python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --no-access-log'
+    dockerCommand: python -m scripts.start_render
     healthCheckPath: /health
     envVars:
       - key: APP_ENV
